@@ -571,6 +571,53 @@
     </div>
 
     <script>
+        // BUG-045: the data API needs X-API-Key once MAAC_API_KEY is set on the server.
+        // Same-origin requests carry the key from sessionStorage (cleared when the tab
+        // closes); on a 401 the operator is asked for it once and the request is retried.
+        (function () {
+            const KEY_STORE = 'maac_api_key';
+            const nativeFetch = window.fetch.bind(window);
+            let pendingPrompt = null;
+
+            // rejectedKey = the key the 401 answered (null if none was sent). If another
+            // request already stored a newer key, reuse it instead of prompting again.
+            function askForKey(rejectedKey) {
+                const stored = sessionStorage.getItem(KEY_STORE);
+                if (stored && stored !== rejectedKey) return Promise.resolve(stored);
+                if (!pendingPrompt) {
+                    pendingPrompt = Promise.resolve().then(() => {
+                        const entered = window.prompt('MAAC API key (X-API-Key):');
+                        const key = (entered || '').trim();
+                        if (key) sessionStorage.setItem(KEY_STORE, key);
+                        else sessionStorage.removeItem(KEY_STORE);
+                        return key;
+                    }).finally(() => { pendingPrompt = null; });
+                }
+                return pendingPrompt;
+            }
+
+            function withKey(init, key) {
+                const opts = Object.assign({}, init || {});
+                const headers = new Headers(opts.headers || {});
+                if (key) headers.set('X-API-Key', key);
+                opts.headers = headers;
+                return opts;
+            }
+
+            window.fetch = async function (input, init) {
+                const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
+                if (url.origin !== window.location.origin) return nativeFetch(input, init);
+
+                const sent = sessionStorage.getItem(KEY_STORE);
+                let res = await nativeFetch(input, withKey(init, sent));
+                if (res.status === 401) {
+                    const key = await askForKey(sent);
+                    if (key && key !== sent) res = await nativeFetch(input, withKey(init, key));
+                }
+                return res;
+            };
+        })();
+
         // Initialize Lucide Icons
         lucide.createIcons();
 
