@@ -1,8 +1,7 @@
 """
 Security batch 27 (4 Dec 2026): this repository is public on GitHub and carried
 `cookies.txt.bak`, a full browser cookie export (Google, GitHub, Cloudflare,
-PayPal, Airwallex, LINE Business, Facebook, Microsoft, OpenAI ...), plus real
-PINECONE_API_KEY / OPENCLAW_API_KEY values in README.md.
+PayPal, Airwallex, LINE Business, Facebook, Microsoft, OpenAI ...).
 
 This test reads every git-tracked file and fails if any of them looks like a
 cookie export or carries a live-looking key. It needs git, nothing else:
