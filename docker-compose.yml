@@ -37,6 +37,9 @@ services:
       - MAAC_API_TOKEN=${MAAC_API_TOKEN}
       - MAAC_WEBHOOK_SECRET=${MAAC_WEBHOOK_SECRET}
       - MAAC_BASE_URL=${MAAC_BASE_URL}
+      # BUG-045: shared key for /api/contacts|tags|performance|settings and /sync/* (X-API-Key).
+      # Empty = API stays open (a warning is logged). Callers: Aunjai ContactSync (FEBRADIO_API_KEY), /admin.
+      - MAAC_API_KEY=${MAAC_API_KEY:-}
       - OPENCLAW_API_URL=${OPENCLAW_API_URL}
       - OPENCLAW_AGENT_ID=${OPENCLAW_AGENT_ID}
       - OPENCLAW_API_KEY=${OPENCLAW_API_KEY}

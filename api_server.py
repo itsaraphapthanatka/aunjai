@@ -7,6 +7,7 @@ import json
 import logging
 from datetime import datetime
 from maac_middleware import MAACMiddleware
+from api_key_auth import require_api_key, warn_if_unset
 
 # Keep LINE imports separate to avoid failing if not configured properly yet
 try:
@@ -45,6 +46,9 @@ app.add_middleware(
 # Initialize MAAC Middleware
 maac = MAACMiddleware()
 
+# BUG-045: data/settings/sync endpoints need X-API-Key (open while MAAC_API_KEY is unset)
+API_KEY_GUARD = [Depends(require_api_key)]
+
 # Mount directory for storing and serving video clips
 import os
 os.makedirs("static/clips", exist_ok=True)
@@ -64,6 +68,7 @@ from scheduler_service import scheduler_service
 @app.on_event("startup")
 async def startup_event():
     """Start the playlist scheduler on app startup"""
+    warn_if_unset()
     try:
         scheduler_service.start()
         logger.info("✅ Scheduler Service started successfully")
@@ -112,7 +117,7 @@ async def root():
         "health": "/health"
     }
 
-@app.get("/api/tags")
+@app.get("/api/tags", dependencies=API_KEY_GUARD)
 async def get_all_tags():
     """
     Returns all available tags.
@@ -176,7 +181,7 @@ async def line_webhook(request: Request, x_line_signature: str = Header(None)):
 # ─────────────────────────────────────────────────────────────────────────
 # Orchestration Endpoints (Internal)
 # ─────────────────────────────────────────────────────────────────────────
-@app.post("/sync/contacts")
+@app.post("/sync/contacts", dependencies=API_KEY_GUARD)
 async def trigger_full_sync(background_tasks: BackgroundTasks):
     """
     Triggers a full sync (contacts and events) in the background.
@@ -189,7 +194,7 @@ async def trigger_full_sync(background_tasks: BackgroundTasks):
     background_tasks.add_task(do_sync)
     return {"status": "accepted", "message": "Full sync started in background"}
 
-@app.post("/sync/performance/{event_id}")
+@app.post("/sync/performance/{event_id}", dependencies=API_KEY_GUARD)
 async def trigger_performance_sync(event_id: int, start_date: str = None, end_date: str = None):
     """
     Synchronously triggers a performance sync for a specific event.
@@ -211,7 +216,7 @@ async def health_check():
 # ─────────────────────────────────────────────────────────────────────────
 # Admin Dashboard Endpoints
 # ─────────────────────────────────────────────────────────────────────────
-@app.get("/api/contacts")
+@app.get("/api/contacts", dependencies=API_KEY_GUARD)
 async def get_dashboard_contacts(limit: int = 50, offset: int = 0, status: str = None, tag: str = None, search: str = None):
     """
     Returns paginated and filtered contacts for the dashboard.
@@ -222,7 +227,7 @@ async def get_dashboard_contacts(limit: int = 50, offset: int = 0, status: str =
         logger.error(f"Error fetching contacts: {str(e)}")
         raise HTTPException(status_code=500, detail="Database Error")
 
-@app.get("/api/performance")
+@app.get("/api/performance", dependencies=API_KEY_GUARD)
 async def get_dashboard_performance():
     """
     Returns performance summary for the dashboard.
@@ -233,7 +238,7 @@ async def get_dashboard_performance():
         logger.error(f"Error fetching performance: {str(e)}")
         raise HTTPException(status_code=500, detail="Database Error")
 
-@app.get("/api/settings")
+@app.get("/api/settings", dependencies=API_KEY_GUARD)
 async def get_settings():
     """
     Returns all system settings.
@@ -244,7 +249,7 @@ async def get_settings():
         logger.error(f"Error fetching settings: {str(e)}")
         raise HTTPException(status_code=500, detail="Database Error")
 
-@app.post("/api/settings")
+@app.post("/api/settings", dependencies=API_KEY_GUARD)
 async def update_settings(settings: Dict[str, str]):
     """
     Updates system settings and refreshes MAAC middleware config.
