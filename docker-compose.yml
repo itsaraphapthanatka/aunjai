@@ -26,7 +26,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8001:8000"
+      # loopback only: maac.aunjai.dev and aunjai.dev/editor reach this via the cloudflared tunnel (http://localhost:8001)
+      - "127.0.0.1:8001:8000"
     networks:
       - aunjai-network
     environment:
