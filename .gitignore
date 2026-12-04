@@ -13,5 +13,8 @@ service_account*.json
 
 # Runtime state — written by the app, must not be tracked (2026-09-04)
 cookies.txt
+# browser cookie exports in any form (cookies.txt.bak leaked full sessions, removed 4 Dec 2026)
+cookies*.txt*
+*cookies*.txt
 schedules.json
 schedule_history.json
